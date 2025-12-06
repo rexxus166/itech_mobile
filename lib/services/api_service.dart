@@ -457,48 +457,35 @@ class ApiService {
     if (responseData is Map<String, dynamic>) {
       if (kDebugMode) {
         print('🔍 Analyzing response structure...');
-        print('📊 Root keys: ${responseData.keys}');
       }
 
-      // Cek berbagai struktur response yang mungkin
       String? token;
 
-      // Struktur 1: response.data.access_token
+      // 1. Cek di root level (access_token atau token)
       if (responseData['access_token'] != null) {
         token = responseData['access_token'];
-        if (kDebugMode) print('✅ Found token at root level');
+      } else if (responseData['token'] != null) {
+        token = responseData['token'];
       }
-      // Struktur 2: response.data.data.access_token
+      // 2. Cek di dalam object 'data' (access_token atau token)
       else if (responseData['data'] is Map<String, dynamic>) {
         final data = responseData['data'] as Map<String, dynamic>;
         if (data['access_token'] != null) {
           token = data['access_token'];
-          if (kDebugMode) print('✅ Found token in data object');
+        } else if (data['token'] != null) {
+          token = data['token'];
         }
-      }
-      // Struktur 3: response.token
-      else if (responseData['token'] != null) {
-        token = responseData['token'];
-        if (kDebugMode) print('✅ Found token as "token" key');
       }
 
       if (token != null) {
         await saveAuthToken(token);
         if (kDebugMode) {
-          print('💾 Token saved: ${token.substring(0, 20)}...');
+          print('💾 Token SAVED Successfully: ${token.substring(0, 10)}...');
         }
       } else {
         if (kDebugMode) {
-          print('❌ No token found in response');
-          print('🔍 Full response structure:');
-          _printNestedStructure(responseData, 0);
+          print('❌ Token NOT FOUND in response. Check Backend structure.');
         }
-      }
-    } else {
-      if (kDebugMode) {
-        print(
-          '❌ Response data is not a Map, type: ${responseData.runtimeType}',
-        );
       }
     }
   }

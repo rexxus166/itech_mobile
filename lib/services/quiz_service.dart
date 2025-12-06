@@ -13,7 +13,7 @@ class QuizService {
     String? difficulty,
   }) async {
     final Map<String, dynamic> queryParams = {};
-    
+
     if (search != null && search.isNotEmpty) {
       queryParams['search'] = search;
     }
@@ -43,8 +43,10 @@ class QuizService {
     );
   }
 
+  // === PERBAIKAN DI SINI (Ubah post jadi get) ===
   Future<ApiResponse<Quiz>> startQuiz(int id) async {
-    return await _apiService.post<Quiz>(
+    return await _apiService.get<Quiz>(
+      // <-- DULU POST, SEKARANG GET
       '/quizzes/$id/start',
       fromJson: (json) => Quiz.fromJson(json['data'] ?? json),
     );

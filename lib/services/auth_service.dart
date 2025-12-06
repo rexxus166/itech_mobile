@@ -9,7 +9,7 @@ class AuthService {
   final ApiService _apiService = ApiService();
   final UserSession _userSession = UserSession();
 
-  // lib/services/auth_service.dart
+  // LOGIN
   Future<ApiResponse<AuthResponse>> login({
     required String email,
     required String password,
@@ -29,19 +29,16 @@ class AuthService {
       if (kDebugMode) {
         print('✅ Login successful');
         print('👤 User: ${response.data!.user.name}');
-        print(
-          '🔑 Token received: ${response.data!.accessToken.substring(0, 20)}...',
-        );
       }
 
-      // Verify token is saved
-      final savedToken = await _apiService.getStoredToken();
+      // === TAMBAHAN PENTING: PAKSA SIMPAN TOKEN ===
+      final token = response.data!.accessToken;
+      await _apiService.saveAuthToken(token);
+
       if (kDebugMode) {
-        print('💾 Token saved to storage: ${savedToken != null}');
-        if (savedToken != null) {
-          print('📋 Stored token: ${savedToken.substring(0, 20)}...');
-        }
+        print('💾 FORCE SAVE TOKEN SUCCESS: ${token.substring(0, 10)}...');
       }
+      // ============================================
 
       _userSession.login(response.data!.user);
     } else {
@@ -53,6 +50,7 @@ class AuthService {
     return response;
   }
 
+  // REGISTER
   Future<ApiResponse<AuthResponse>> register({
     required String name,
     required String email,
@@ -73,6 +71,10 @@ class AuthService {
 
     // Update user session jika register berhasil
     if (response.success && response.data != null) {
+      // === TAMBAHAN PENTING: PAKSA SIMPAN TOKEN JUGA DISINI ===
+      await _apiService.saveAuthToken(response.data!.accessToken);
+      // ========================================================
+
       _userSession.login(response.data!.user);
     }
 
@@ -93,6 +95,9 @@ class AuthService {
 
     // Update user session jika login berhasil
     if (response.success && response.data != null) {
+      // === TAMBAHAN PENTING ===
+      await _apiService.saveAuthToken(response.data!.accessToken);
+
       _userSession.login(response.data!.user);
     }
 
@@ -112,7 +117,8 @@ class AuthService {
   Future<ApiResponse<User>> getCurrentUser() async {
     return await _apiService.get<User>(
       '/user',
-      fromJson: (json) => User.fromJson(json['user']),
+      fromJson: (json) =>
+          User.fromJson(json['user'] ?? json), // Sedikit defensive coding
     );
   }
 
@@ -157,10 +163,8 @@ class AuthResponse {
   factory AuthResponse.fromJson(Map<String, dynamic> json) {
     return AuthResponse(
       user: User.fromJson(json['user']),
-      // PERBAIKAN DI SINI:
       // Backend kita kirim 'token', bukan 'access_token'
       accessToken: json['token'] ?? json['access_token'] ?? '',
-
       // Backend kita tidak kirim 'token_type', jadi kita kasih default 'Bearer'
       tokenType: json['token_type'] ?? 'Bearer',
     );
