@@ -10,49 +10,48 @@ class AuthService {
   final UserSession _userSession = UserSession();
 
   // lib/services/auth_service.dart
-Future<ApiResponse<AuthResponse>> login({
-  required String email,
-  required String password,
-}) async {
-  if (kDebugMode) {
-    print('🔐 Attempting login for: $email');
-  }
-
-  final response = await _apiService.post<AuthResponse>(
-    '/login',
-    data: {
-      'email': email,
-      'password': password,
-    },
-    fromJson: (json) => AuthResponse.fromJson(json),
-    saveToken: true,
-  );
-
-  if (response.success && response.data != null) {
+  Future<ApiResponse<AuthResponse>> login({
+    required String email,
+    required String password,
+  }) async {
     if (kDebugMode) {
-      print('✅ Login successful');
-      print('👤 User: ${response.data!.user.name}');
-      print('🔑 Token received: ${response.data!.accessToken.substring(0, 20)}...');
+      print('🔐 Attempting login for: $email');
     }
-    
-    // Verify token is saved
-    final savedToken = await _apiService.getStoredToken();
-    if (kDebugMode) {
-      print('💾 Token saved to storage: ${savedToken != null}');
-      if (savedToken != null) {
-        print('📋 Stored token: ${savedToken.substring(0, 20)}...');
+
+    final response = await _apiService.post<AuthResponse>(
+      '/login',
+      data: {'email': email, 'password': password},
+      fromJson: (json) => AuthResponse.fromJson(json),
+      saveToken: true,
+    );
+
+    if (response.success && response.data != null) {
+      if (kDebugMode) {
+        print('✅ Login successful');
+        print('👤 User: ${response.data!.user.name}');
+        print(
+          '🔑 Token received: ${response.data!.accessToken.substring(0, 20)}...',
+        );
+      }
+
+      // Verify token is saved
+      final savedToken = await _apiService.getStoredToken();
+      if (kDebugMode) {
+        print('💾 Token saved to storage: ${savedToken != null}');
+        if (savedToken != null) {
+          print('📋 Stored token: ${savedToken.substring(0, 20)}...');
+        }
+      }
+
+      _userSession.login(response.data!.user);
+    } else {
+      if (kDebugMode) {
+        print('❌ Login failed: ${response.message}');
       }
     }
 
-    _userSession.login(response.data!.user);
-  } else {
-    if (kDebugMode) {
-      print('❌ Login failed: ${response.message}');
-    }
+    return response;
   }
-
-  return response;
-}
 
   Future<ApiResponse<AuthResponse>> register({
     required String name,
@@ -87,11 +86,7 @@ Future<ApiResponse<AuthResponse>> login({
   }) async {
     final response = await _apiService.post<AuthResponse>(
       '/google-login',
-      data: {
-        'google_id': googleId,
-        'name': name,
-        'email': email,
-      },
+      data: {'google_id': googleId, 'name': name, 'email': email},
       fromJson: (json) => AuthResponse.fromJson(json),
       saveToken: true, // Auto-save token
     );
@@ -106,11 +101,11 @@ Future<ApiResponse<AuthResponse>> login({
 
   Future<ApiResponse<void>> logout() async {
     final response = await _apiService.post<void>('/logout');
-    
+
     // Clear local data regardless of API response
     await _apiService.removeAuthToken();
     _userSession.logout();
-    
+
     return response;
   }
 
@@ -162,8 +157,12 @@ class AuthResponse {
   factory AuthResponse.fromJson(Map<String, dynamic> json) {
     return AuthResponse(
       user: User.fromJson(json['user']),
-      accessToken: json['access_token'],
-      tokenType: json['token_type'],
+      // PERBAIKAN DI SINI:
+      // Backend kita kirim 'token', bukan 'access_token'
+      accessToken: json['token'] ?? json['access_token'] ?? '',
+
+      // Backend kita tidak kirim 'token_type', jadi kita kasih default 'Bearer'
+      tokenType: json['token_type'] ?? 'Bearer',
     );
   }
 }
