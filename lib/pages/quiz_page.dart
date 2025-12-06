@@ -9,7 +9,7 @@ import 'package:iTech/services/quiz_service.dart';
 
 class QuizPage extends StatefulWidget {
   final Quiz quiz;
-  
+
   const QuizPage({super.key, required this.quiz});
 
   @override
@@ -18,10 +18,10 @@ class QuizPage extends StatefulWidget {
 
 class _QuizPageState extends State<QuizPage> {
   final QuizService _quizService = QuizService();
-  
+
   int _currentQuestionIndex = 0;
   final List<QuizAnswer> _userAnswers = [];
-  int _timeRemaining = 120; 
+  int _timeRemaining = 120;
   late Timer _timer;
   bool _isSubmitting = false;
 
@@ -54,12 +54,9 @@ class _QuizPageState extends State<QuizPage> {
     setState(() {
       // Remove existing answer for this question if any
       _userAnswers.removeWhere((answer) => answer.questionId == questionId);
-      
+
       // Add new answer
-      _userAnswers.add(QuizAnswer(
-        questionId: questionId,
-        answerId: answerId,
-      ));
+      _userAnswers.add(QuizAnswer(questionId: questionId, answerId: answerId));
     });
   }
 
@@ -82,65 +79,57 @@ class _QuizPageState extends State<QuizPage> {
   }
 
   Future<void> _submitQuiz() async {
-  if (_isSubmitting) return;
+    if (_isSubmitting) return;
 
-  setState(() {
-    _isSubmitting = true;
-  });
+    setState(() {
+      _isSubmitting = true;
+    });
 
-  _timer.cancel(); // Stop the timer
+    _timer.cancel(); // Stop the timer
 
-  try {
-    // 🔍 Debugging print
-    print('🟢 Submit quiz started');
-    print('Quiz ID: ${widget.quiz.id}');
-    print('Attempt ID: ${widget.quiz.attemptId}');
-    print('User Answers: $_userAnswers');
+    try {
+      // 🔍 Debugging print
+      print('🟢 Submit quiz started');
+      print('Quiz ID: ${widget.quiz.id}');
+      print('Attempt ID: ${widget.quiz.attemptId}');
+      print('User Answers: $_userAnswers');
 
-    final response = await _quizService.submitQuiz(
-      quizId: widget.quiz.id,
-      attemptId: widget.quiz.attemptId!,
-      answers: _userAnswers,
-    );
-
-    print('🟢 Response received: ${response.toString()}');
-
-    if (response.success && response.data != null) {
-      Navigator.pushReplacementNamed(
-        context,
-        '/quiz-result',
-        arguments: {
-          'quiz': widget.quiz,
-          'attempt': response.data!,
-        },
+      final response = await _quizService.submitQuiz(
+        quizId: widget.quiz.id,
+        answers: _userAnswers,
       );
-    } else {
+
+      print('🟢 Response received: ${response.toString()}');
+
+      if (response.success && response.data != null) {
+        Navigator.pushReplacementNamed(
+          context,
+          '/quiz-result',
+          arguments: {'quiz': widget.quiz, 'attempt': response.data!},
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.red,
+            content: Text('Gagal mengirim kuis: ${response.message}'),
+          ),
+        );
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    } catch (e, stackTrace) {
+      print('❌ Error submitting quiz: $e');
+      print('❌ StackTrace: $stackTrace');
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: Colors.red,
-          content: Text('Gagal mengirim kuis: ${response.message}'),
-        ),
+        SnackBar(backgroundColor: Colors.red, content: Text('Error: $e')),
       );
       setState(() {
         _isSubmitting = false;
       });
     }
-  } catch (e, stackTrace) {
-    print('❌ Error submitting quiz: $e');
-    print('❌ StackTrace: $stackTrace');
-    
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: Colors.red,
-        content: Text('Error: $e'),
-      ),
-    );
-    setState(() {
-      _isSubmitting = false;
-    });
   }
-}
-
 
   int get _answeredQuestions {
     return _userAnswers.length;
@@ -170,16 +159,12 @@ class _QuizPageState extends State<QuizPage> {
       (answer) => answer.questionId == currentQuestion.id,
       orElse: () => QuizAnswer(questionId: -1, answerId: -1),
     );
-    
+
     if (userAnswer.questionId != -1) {
       return currentQuestion.options.firstWhere(
         (option) => option.id == userAnswer.answerId,
-        orElse: () => Answer(
-          id: -1,
-          answerText: '',
-          option: '',
-          isCorrect: false,
-        ),
+        orElse: () =>
+            Answer(id: -1, answerText: '', option: '', isCorrect: false),
       );
     }
     return null;
@@ -202,10 +187,7 @@ class _QuizPageState extends State<QuizPage> {
               const SizedBox(height: 16),
               Text(
                 'Tidak ada pertanyaan',
-                style: TextStyle(
-                  color: AppColors.text,
-                  fontSize: 18,
-                ),
+                style: TextStyle(color: AppColors.text, fontSize: 18),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
@@ -228,9 +210,11 @@ class _QuizPageState extends State<QuizPage> {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: AppColors.text),
-          onPressed: _isSubmitting ? null : () {
-            _showExitDialog();
-          },
+          onPressed: _isSubmitting
+              ? null
+              : () {
+                  _showExitDialog();
+                },
         ),
         title: Text(
           widget.quiz.title,
@@ -257,7 +241,7 @@ class _QuizPageState extends State<QuizPage> {
                   borderRadius: BorderRadius.circular(4),
                 ),
                 const SizedBox(height: 12),
-                
+
                 // Info Row
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -281,13 +265,15 @@ class _QuizPageState extends State<QuizPage> {
               ],
             ),
           ),
-          
+
           // Timer
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
-              color: _timeRemaining <= 30 ? Colors.red.withOpacity(0.1) : AppColors.primary.withOpacity(0.1),
+              color: _timeRemaining <= 30
+                  ? Colors.red.withOpacity(0.1)
+                  : AppColors.primary.withOpacity(0.1),
               border: Border(
                 top: BorderSide(color: AppColors.text.withOpacity(0.1)),
                 bottom: BorderSide(color: AppColors.text.withOpacity(0.1)),
@@ -305,7 +291,9 @@ class _QuizPageState extends State<QuizPage> {
                 Text(
                   _formattedTime,
                   style: TextStyle(
-                    color: _timeRemaining <= 30 ? Colors.red : AppColors.primary,
+                    color: _timeRemaining <= 30
+                        ? Colors.red
+                        : AppColors.primary,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -314,16 +302,13 @@ class _QuizPageState extends State<QuizPage> {
                   const SizedBox(width: 8),
                   Text(
                     'Waktu hampir habis!',
-                    style: TextStyle(
-                      color: Colors.red,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Colors.red, fontSize: 12),
                   ),
                 ],
               ],
             ),
           ),
-          
+
           // Question Card
           Expanded(
             child: SingleChildScrollView(
@@ -358,7 +343,9 @@ class _QuizPageState extends State<QuizPage> {
                               decoration: BoxDecoration(
                                 color: AppColors.secondary.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppColors.secondary.withOpacity(0.2)),
+                                border: Border.all(
+                                  color: AppColors.secondary.withOpacity(0.2),
+                                ),
                               ),
                               child: Row(
                                 children: [
@@ -385,38 +372,41 @@ class _QuizPageState extends State<QuizPage> {
                       ),
                     ),
                   ),
-                  
+
                   const SizedBox(height: 24),
-                  
+
                   // Options
                   ListView.separated(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: currentQuestion.options.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 12),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final option = currentQuestion.options[index];
                       final isSelected = selectedAnswer?.id == option.id;
-                      
+
                       return _buildOptionButton(option, isSelected);
                     },
                   ),
-                  
+
                   const SizedBox(height: 20),
-                  
+
                   // Navigation Buttons
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: _isFirstQuestion || _isSubmitting ? null : _previousQuestion,
+                          onPressed: _isFirstQuestion || _isSubmitting
+                              ? null
+                              : _previousQuestion,
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                             side: BorderSide(
-                              color: _isFirstQuestion || _isSubmitting 
+                              color: _isFirstQuestion || _isSubmitting
                                   ? AppColors.text.withOpacity(0.3)
                                   : AppColors.primary,
                             ),
@@ -434,18 +424,21 @@ class _QuizPageState extends State<QuizPage> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: _isSubmitting ? null : () {
-                            if (_isLastQuestion) {
-                              _submitQuiz();
-                            } else {
-                              _nextQuestion();
-                            }
-                          },
+                          onPressed: _isSubmitting
+                              ? null
+                              : () {
+                                  if (_isLastQuestion) {
+                                    _submitQuiz();
+                                  } else {
+                                    _nextQuestion();
+                                  }
+                                },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: _isLastQuestion 
-                                ? (_userAnswers.length == widget.quiz.questions!.length 
-                                    ? Colors.green 
-                                    : AppColors.primary)
+                            backgroundColor: _isLastQuestion
+                                ? (_userAnswers.length ==
+                                          widget.quiz.questions!.length
+                                      ? Colors.green
+                                      : AppColors.primary)
                                 : AppColors.primary,
                             padding: const EdgeInsets.symmetric(vertical: 12),
                             shape: RoundedRectangleBorder(
@@ -458,14 +451,17 @@ class _QuizPageState extends State<QuizPage> {
                                   height: 20,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
                                   ),
                                 )
                               : Text(
-                                  _isLastQuestion 
-                                      ? (_userAnswers.length == widget.quiz.questions!.length
-                                          ? 'Selesai'
-                                          : 'Selesai (${widget.quiz.questions!.length - _userAnswers.length} belum dijawab)')
+                                  _isLastQuestion
+                                      ? (_userAnswers.length ==
+                                                widget.quiz.questions!.length
+                                            ? 'Selesai'
+                                            : 'Selesai (${widget.quiz.questions!.length - _userAnswers.length} belum dijawab)')
                                       : 'Selanjutnya',
                                   style: TextStyle(
                                     color: AppColors.text,
@@ -490,11 +486,16 @@ class _QuizPageState extends State<QuizPage> {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: _isSubmitting ? null : () {
-          _answerQuestion(widget.quiz.questions![_currentQuestionIndex].id, option.id);
-        },
+        onPressed: _isSubmitting
+            ? null
+            : () {
+                _answerQuestion(
+                  widget.quiz.questions![_currentQuestionIndex].id,
+                  option.id,
+                );
+              },
         style: ElevatedButton.styleFrom(
-          backgroundColor: isSelected 
+          backgroundColor: isSelected
               ? AppColors.primary.withOpacity(0.2)
               : AppColors.background.withOpacity(0.8),
           foregroundColor: AppColors.text,
@@ -503,8 +504,8 @@ class _QuizPageState extends State<QuizPage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
             side: BorderSide(
-              color: isSelected 
-                  ? AppColors.primary 
+              color: isSelected
+                  ? AppColors.primary
                   : AppColors.primary.withOpacity(0.3),
               width: isSelected ? 2 : 1,
             ),
@@ -518,16 +519,14 @@ class _QuizPageState extends State<QuizPage> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? AppColors.primary : AppColors.text.withOpacity(0.5),
+                  color: isSelected
+                      ? AppColors.primary
+                      : AppColors.text.withOpacity(0.5),
                 ),
                 color: isSelected ? AppColors.primary : Colors.transparent,
               ),
               child: isSelected
-                  ? Icon(
-                      Icons.check,
-                      color: AppColors.text,
-                      size: 16,
-                    )
+                  ? Icon(Icons.check, color: AppColors.text, size: 16)
                   : null,
             ),
             const SizedBox(width: 12),
@@ -552,10 +551,7 @@ class _QuizPageState extends State<QuizPage> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.background,
-        title: Text(
-          'Keluar Kuis?',
-          style: TextStyle(color: AppColors.text),
-        ),
+        title: Text('Keluar Kuis?', style: TextStyle(color: AppColors.text)),
         content: Text(
           'Progress kuis akan hilang jika Anda keluar sekarang. '
           'Anda telah menjawab $_answeredQuestions dari ${widget.quiz.questions!.length} pertanyaan.',
@@ -575,14 +571,10 @@ class _QuizPageState extends State<QuizPage> {
               Navigator.pop(context); // Close dialog
               Navigator.pop(context); // Go back
             },
-            child: Text(
-              'Keluar',
-              style: TextStyle(color: Colors.red),
-            ),
+            child: Text('Keluar', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
     );
   }
 }
-

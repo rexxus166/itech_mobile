@@ -43,7 +43,6 @@ class QuizService {
     );
   }
 
-  // === SUDAH DIPERBAIKI (GET) ===
   Future<ApiResponse<Quiz>> startQuiz(int id) async {
     return await _apiService.get<Quiz>(
       '/quizzes/$id/start',
@@ -51,16 +50,30 @@ class QuizService {
     );
   }
 
+  // lib/services/quiz_service.dart (Update bagian submitQuiz saja)
+
   Future<ApiResponse<QuizAttempt>> submitQuiz({
     required int quizId,
-    required int attemptId,
-    required List<QuizAnswer> answers,
+    required List<QuizAnswer>
+    answers, // Parameter attemptId sudah kita hapus sebelumnya
   }) async {
+    // === PERBAIKAN FORMAT DATA DISINI ===
+    // Mengubah List menjadi Map { "question_id": answer_id }
+    // Supaya Laravel bisa membacanya dengan benar: $request->answers[$question->id]
+
+    final Map<String, dynamic> answersMap = {};
+    for (var answer in answers) {
+      final json = answer.toJson();
+      // Pastikan key-nya adalah string ID pertanyaan, value-nya ID jawaban
+      if (json['question_id'] != null && json['answer_id'] != null) {
+        answersMap[json['question_id'].toString()] = json['answer_id'];
+      }
+    }
+
     return await _apiService.post<QuizAttempt>(
       '/quizzes/$quizId/submit',
       data: {
-        'attempt_id': attemptId,
-        'answers': answers.map((answer) => answer.toJson()).toList(),
+        'answers': answersMap, // Kirim Map, bukan List
       },
       fromJson: (json) => QuizAttempt.fromSubmitJson(json['data'] ?? json),
     );
