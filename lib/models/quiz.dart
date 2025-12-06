@@ -14,10 +14,10 @@ class Quiz {
   final DateTime? lastAttempt;
   final double? bestScore;
   final double? averageScore;
-  
+
   // Questions (hanya ada ketika start quiz)
   final List<Question>? questions;
-  final int? attemptId; // untuk quiz yang sedang berjalan
+  final int? attemptId;
 
   Quiz({
     required this.id,
@@ -37,7 +37,6 @@ class Quiz {
   });
 
   factory Quiz.fromJson(Map<String, dynamic> json) {
-    // Helper function to parse question_count
     int parseQuestionCount(dynamic value) {
       if (value == null) return 0;
       if (value is int) return value;
@@ -45,7 +44,6 @@ class Quiz {
       return 0;
     }
 
-    // Helper function to parse score
     double parseScore(dynamic value) {
       if (value == null) return 0.0;
       if (value is double) return value;
@@ -54,7 +52,6 @@ class Quiz {
       return 0.0;
     }
 
-    // Helper function to parse attempt_count
     int parseAttemptCount(dynamic value) {
       if (value == null) return 0;
       if (value is int) return value;
@@ -62,19 +59,16 @@ class Quiz {
       return 0;
     }
 
-    // Helper function to sanitize HTML
     String sanitizeHtml(String? htmlText) {
       if (htmlText == null) return '';
-      
       final unescape = HtmlUnescape();
       String decoded = unescape.convert(htmlText);
       String cleanText = decoded.replaceAll(RegExp(r'<[^>]*>'), '');
       cleanText = cleanText.replaceAll(RegExp(r'\s+'), ' ').trim();
-      
       return cleanText;
     }
 
-    // Handle nested structure untuk start quiz
+    // Handle nested structure
     if (json.containsKey('quiz') && json['quiz'] is Map) {
       final quizData = json['quiz'];
       return Quiz(
@@ -87,17 +81,25 @@ class Quiz {
         completed: json['completed'] ?? false,
         score: parseScore(json['score']),
         attemptCount: parseAttemptCount(json['attempt_count']),
-        lastAttempt: json['last_attempt'] != null ? _parseDate(json['last_attempt']) : null,
-        bestScore: json['best_score'] != null ? parseScore(json['best_score']) : null,
-        averageScore: json['average_score'] != null ? parseScore(json['average_score']) : null,
-        questions: json['questions'] != null 
-            ? (json['questions'] as List).map((q) => Question.fromJson(q)).toList()
+        lastAttempt: json['last_attempt'] != null
+            ? _parseDate(json['last_attempt'])
+            : null,
+        bestScore: json['best_score'] != null
+            ? parseScore(json['best_score'])
+            : null,
+        averageScore: json['average_score'] != null
+            ? parseScore(json['average_score'])
+            : null,
+        questions: json['questions'] != null
+            ? (json['questions'] as List)
+                  .map((q) => Question.fromJson(q))
+                  .toList()
             : null,
         attemptId: json['attempt_id'],
       );
     }
-    
-    // Handle flat structure untuk get quizzes list
+
+    // Handle flat structure
     return Quiz(
       id: json['id'] ?? 0,
       title: sanitizeHtml(json['title'] ?? ''),
@@ -108,61 +110,72 @@ class Quiz {
       completed: json['completed'] ?? false,
       score: parseScore(json['score']),
       attemptCount: parseAttemptCount(json['attempt_count']),
-      lastAttempt: json['last_attempt'] != null ? _parseDate(json['last_attempt']) : null,
-      bestScore: json['best_score'] != null ? parseScore(json['best_score']) : null,
-      averageScore: json['average_score'] != null ? parseScore(json['average_score']) : null,
-      questions: json['questions'] != null 
-          ? (json['questions'] as List).map((q) => Question.fromJson(q)).toList()
+      lastAttempt: json['last_attempt'] != null
+          ? _parseDate(json['last_attempt'])
+          : null,
+      bestScore: json['best_score'] != null
+          ? parseScore(json['best_score'])
+          : null,
+      averageScore: json['average_score'] != null
+          ? parseScore(json['average_score'])
+          : null,
+      questions: json['questions'] != null
+          ? (json['questions'] as List)
+                .map((q) => Question.fromJson(q))
+                .toList()
           : null,
       attemptId: json['attempt_id'],
     );
   }
 
-  // Helper method untuk parse berbagai format tanggal
   static DateTime _parseDate(String dateString) {
     try {
-      // Coba parse sebagai ISO format dulu
       return DateTime.parse(dateString);
     } catch (e) {
       try {
-        // Handle format "28 Oct 2025 12:08"
         final parts = dateString.split(' ');
         if (parts.length >= 3) {
           final day = int.parse(parts[0]);
           final month = _parseMonth(parts[1]);
           final year = int.parse(parts[2]);
-          
-          // Handle time jika ada
           if (parts.length > 3) {
             final timeParts = parts[3].split(':');
-            final hour = int.parse(timeParts[0]);
-            final minute = int.parse(timeParts[1]);
-            return DateTime(year, month, day, hour, minute);
+            return DateTime(
+              year,
+              month,
+              day,
+              int.parse(timeParts[0]),
+              int.parse(timeParts[1]),
+            );
           }
-          
           return DateTime(year, month, day);
         }
       } catch (e) {
-        print('Failed to parse date: $dateString, error: $e');
+        print('Failed to parse date: $dateString');
       }
-      
-      // Fallback ke DateTime.now() jika parsing gagal
       return DateTime.now();
     }
   }
 
-  // Helper untuk convert nama bulan ke angka
   static int _parseMonth(String month) {
     const months = {
-      'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6,
-      'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12
+      'Jan': 1,
+      'Feb': 2,
+      'Mar': 3,
+      'Apr': 4,
+      'May': 5,
+      'Jun': 6,
+      'Jul': 7,
+      'Aug': 8,
+      'Sep': 9,
+      'Oct': 10,
+      'Nov': 11,
+      'Dec': 12,
     };
     return months[month] ?? 1;
   }
 
-  // Untuk quiz result
   factory Quiz.fromResultJson(Map<String, dynamic> json) {
-    // Helper function to parse score
     double parseScore(dynamic value) {
       if (value == null) return 0.0;
       if (value is double) return value;
@@ -171,21 +184,17 @@ class Quiz {
       return 0.0;
     }
 
-    // Helper function to sanitize HTML
     String sanitizeHtml(String? htmlText) {
       if (htmlText == null) return '';
-      
       final unescape = HtmlUnescape();
       String decoded = unescape.convert(htmlText);
       String cleanText = decoded.replaceAll(RegExp(r'<[^>]*>'), '');
-      cleanText = cleanText.replaceAll(RegExp(r'\s+'), ' ').trim();
-      
-      return cleanText;
+      return cleanText.replaceAll(RegExp(r'\s+'), ' ').trim();
     }
 
     final quizData = json['quiz'] ?? {};
     final attemptData = json['attempt'] ?? {};
-    
+
     return Quiz(
       id: quizData['id'] ?? 0,
       title: sanitizeHtml(quizData['title'] ?? ''),
@@ -202,14 +211,8 @@ class Quiz {
     );
   }
 
-  // Helper methods
   bool get isStarted => attemptId != null;
   bool get hasQuestions => questions != null && questions!.isNotEmpty;
-
-  @override
-  String toString() {
-    return 'Quiz(id: $id, title: $title, completed: $completed, score: $score)';
-  }
 }
 
 class Question {
@@ -230,38 +233,36 @@ class Question {
   });
 
   factory Question.fromJson(Map<String, dynamic> json) {
-    // Helper function to sanitize HTML
     String sanitizeHtml(String? htmlText) {
       if (htmlText == null) return '';
-      
       final unescape = HtmlUnescape();
       String decoded = unescape.convert(htmlText);
       String cleanText = decoded.replaceAll(RegExp(r'<[^>]*>'), '');
-      cleanText = cleanText.replaceAll(RegExp(r'\s+'), ' ').trim();
-      
-      return cleanText;
+      return cleanText.replaceAll(RegExp(r'\s+'), ' ').trim();
     }
+
+    // === PERBAIKAN DI SINI (Handle 'options' ATAU 'answers') ===
+    var optionsList = json['options'] ?? json['answers'];
+    if (optionsList == null) optionsList = [];
 
     return Question(
       id: json['id'] ?? 0,
       questionText: sanitizeHtml(json['question_text'] ?? ''),
       pembahasan: sanitizeHtml(json['pembahasan']),
-      options: (json['options'] as List)
+      options: (optionsList as List)
           .map((item) => Answer.fromJson(item))
           .toList(),
-      userAnswer: json['user_answer'] != null ? Answer.fromJson(json['user_answer']) : null,
-      correctAnswer: json['correct_answer'] != null ? Answer.fromJson(json['correct_answer']) : null,
+      userAnswer: json['user_answer'] != null
+          ? Answer.fromJson(json['user_answer'])
+          : null,
+      correctAnswer: json['correct_answer'] != null
+          ? Answer.fromJson(json['correct_answer'])
+          : null,
     );
   }
 
-  // Helper untuk cek jawaban user
   bool get isAnsweredCorrectly => userAnswer?.isCorrect == true;
   bool get isAnswered => userAnswer != null;
-
-  @override
-  String toString() {
-    return 'Question(id: $id, questionText: ${questionText.substring(0, questionText.length > 30 ? 30 : questionText.length)}...)';
-  }
 }
 
 class Answer {
@@ -278,23 +279,27 @@ class Answer {
   });
 
   factory Answer.fromJson(Map<String, dynamic> json) {
-    // Helper function to sanitize HTML
     String sanitizeHtml(String? htmlText) {
       if (htmlText == null) return '';
-      
       final unescape = HtmlUnescape();
       String decoded = unescape.convert(htmlText);
       String cleanText = decoded.replaceAll(RegExp(r'<[^>]*>'), '');
-      cleanText = cleanText.replaceAll(RegExp(r'\s+'), ' ').trim();
-      
-      return cleanText;
+      return cleanText.replaceAll(RegExp(r'\s+'), ' ').trim();
+    }
+
+    // Konversi is_correct dari string/int '1'/'0' ke boolean jika perlu
+    bool parseBool(dynamic val) {
+      if (val is bool) return val;
+      if (val is int) return val == 1;
+      if (val is String) return val == '1' || val == 'true';
+      return false;
     }
 
     return Answer(
       id: json['id'] ?? 0,
       answerText: sanitizeHtml(json['text'] ?? json['answer_text'] ?? ''),
       option: json['option'] ?? '',
-      isCorrect: json['is_correct'] ?? false,
+      isCorrect: parseBool(json['is_correct']),
     );
   }
 
@@ -305,10 +310,5 @@ class Answer {
       'option': option,
       'is_correct': isCorrect,
     };
-  }
-
-  @override
-  String toString() {
-    return 'Answer(id: $id, option: $option, isCorrect: $isCorrect)';
   }
 }

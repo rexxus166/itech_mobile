@@ -43,10 +43,9 @@ class QuizService {
     );
   }
 
-  // === PERBAIKAN DI SINI (Ubah post jadi get) ===
+  // === SUDAH DIPERBAIKI (GET) ===
   Future<ApiResponse<Quiz>> startQuiz(int id) async {
     return await _apiService.get<Quiz>(
-      // <-- DULU POST, SEKARANG GET
       '/quizzes/$id/start',
       fromJson: (json) => Quiz.fromJson(json['data'] ?? json),
     );
